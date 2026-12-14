@@ -1,6 +1,33 @@
 #include "Busquedas.h"
 #include <algorithm>
 #include <queue>
+#include <stack>
+
+ResultadoBusqueda Busquedas::reconstruirCamino(const Grafo& grafo, int inicio, int meta, const vector<int>& predecesor) {
+    ResultadoBusqueda resultado;
+    resultado.encontrado = false;
+    resultado.clics = 0;
+
+    vector<string> caminoInvertido;
+    int actual = meta;
+    while (actual != -1) {
+        caminoInvertido.push_back(grafo.obtenerArticulo(actual));
+        if (actual == inicio) {
+            break;
+        }
+        actual = predecesor[actual];
+    }
+
+    if (caminoInvertido.empty() || caminoInvertido.back() != grafo.obtenerArticulo(inicio)) {
+        return resultado;
+    }
+
+    reverse(caminoInvertido.begin(), caminoInvertido.end());
+    resultado.encontrado = true;
+    resultado.camino = caminoInvertido;
+    resultado.clics = static_cast<int>(resultado.camino.size()) - 1;
+    return resultado;
+}
 
 ResultadoBusqueda Busquedas::bfs(const Grafo& grafo, const string& origen, const string& destino) {
     ResultadoBusqueda resultado;
@@ -10,12 +37,10 @@ ResultadoBusqueda Busquedas::bfs(const Grafo& grafo, const string& origen, const
     int inicio = grafo.obtenerIndice(origen);
     int meta = grafo.obtenerIndice(destino);
 
-    //por si alguno de los articulos no existe en el grafo
     if (inicio == -1 || meta == -1) {
         return resultado;
     }
 
-    //por si origen y destino son el mimsmo
     if (inicio == meta) {
         resultado.encontrado = true;
         resultado.clics = 0;
@@ -57,28 +82,61 @@ ResultadoBusqueda Busquedas::bfs(const Grafo& grafo, const string& origen, const
         return resultado;
     }
 
-    //reconstruccion del camino usando el vector predecesor siuu
-    vector<string> caminoInvertido;
-    int actual = meta;
-    while (actual != -1) {
-        caminoInvertido.push_back(grafo.obtenerArticulo(actual));
-        if (actual == inicio) {
-            break;
-        }
-        actual = predecesor[actual];
-    }
+    return reconstruirCamino(grafo, inicio, meta, predecesor);
+}
 
-    //por si acaso verificamos si partimos verdaderamente de inicio
-    if (caminoInvertido.empty() || caminoInvertido.back() != grafo.obtenerArticulo(inicio)) {
-        resultado.encontrado = false;
-        resultado.clics = 0;
+ResultadoBusqueda Busquedas::dfs(const Grafo& grafo, const string& origen, const string& destino) {
+    ResultadoBusqueda resultado;
+    resultado.encontrado = false;
+    resultado.clics = 0;
+
+    int inicio = grafo.obtenerIndice(origen);
+    int meta = grafo.obtenerIndice(destino);
+
+    if (inicio == -1 || meta == -1) {
         return resultado;
     }
 
-    reverse(caminoInvertido.begin(), caminoInvertido.end());
-    resultado.encontrado = true;
-    resultado.camino = caminoInvertido;
-    resultado.clics = static_cast<int>(resultado.camino.size()) - 1;
+    if (inicio == meta) {
+        resultado.encontrado = true;
+        resultado.clics = 0;
+        resultado.camino.push_back(grafo.obtenerArticulo(inicio));
+        return resultado;
+    }
 
-    return resultado;
+    int n = grafo.cantidadVertices();
+    vector<bool> visitado(n, false);
+    vector<int> predecesor(n, -1);
+    stack<int> pila;
+
+    visitado[inicio] = true;
+    pila.push(inicio);
+
+    bool llegoAMeta = false;
+
+    while (!pila.empty() && !llegoAMeta) {
+        int actual = pila.top();
+        pila.pop();
+
+        if (actual == meta) {
+            llegoAMeta = true;
+            break;
+        }
+
+        vector<int> vecinos = grafo.obtenerVecinos(actual);
+        for (int i = static_cast<int>(vecinos.size()) - 1; i >= 0; i--) {
+            int siguiente = vecinos[i];
+            if (!visitado[siguiente]) {
+                visitado[siguiente] = true;
+                predecesor[siguiente] = actual;
+                pila.push(siguiente);
+            }
+        }
+    }
+
+    if (!llegoAMeta) {
+        return resultado;
+    }
+
+    return reconstruirCamino(grafo, inicio, meta, predecesor);
 }
