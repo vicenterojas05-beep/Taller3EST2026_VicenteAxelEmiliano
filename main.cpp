@@ -43,21 +43,29 @@ void ejecutarConsulta(const Grafo& grafo, const string& origen, const string& de
 }
 
 int main() {
-    ListaAdyacencia listaAdy;
-    ListaArcos listaArcos;
-    MatrizAdyacencia matrizAdy;
-
-    int opcion = 0;
-    cout << "=== Wikiracing - Busqueda en Grafos ===\n";
+    int opcion = -1;
+    cout << "=== Wikiracing - Modo Experimental ===\n";
+    cout << "0. Ningun grafo (medicion base en RAM)\n";
     cout << "1. Lista de Adyacencia\n";
     cout << "2. Lista de Arcos\n";
     cout << "3. Matriz de Adyacencia\n";
-    cout << "Seleccione representacion: ";
+    cout << "Seleccione modo: ";
     if (!(cin >> opcion)) {
         return 1;
     }
     cin.ignore(numeric_limits<streamsize>::max(), '\n');
 
+    if (opcion == 0) {
+        cout << "Modo sin grafo activo. Proceso en espera para medir RAM...\n";
+        cout << "Presione Enter para salir...";
+        string espera;
+        getline(cin, espera);
+        return 0;
+    }
+
+    ListaAdyacencia listaAdy;
+    ListaArcos listaArcos;
+    MatrizAdyacencia matrizAdy;
     const Grafo* grafoPtr = nullptr;
 
     if (opcion == 1) {
@@ -83,7 +91,8 @@ int main() {
         return 1;
     }
 
-    cout << "\n";
+    cout << "Representacion cargada. Programa en espera antes de consultar...\n";
+
     string origen, destino;
     while (true) {
         cout << "Ingrese articulo origen (o 'salir' para terminar): ";
