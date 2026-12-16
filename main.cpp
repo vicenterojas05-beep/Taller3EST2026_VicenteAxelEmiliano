@@ -1,3 +1,4 @@
+#include <chrono>
 #include <iostream>
 #include <limits>
 #include <string>
@@ -34,12 +35,32 @@ void ejecutarConsulta(const Grafo& grafo, const string& origen, const string& de
         return;
     }
 
-    ResultadoBusqueda resBfs = Busquedas::bfs(grafo, origen, destino);
-    ResultadoBusqueda resDfs = Busquedas::dfs(grafo, origen, destino);
+    const int repeticiones = 10;
+double sumaBfsMs = 0.0;
+double sumaDfsMs = 0.0;
+ResultadoBusqueda resBfs;
+ResultadoBusqueda resDfs;
 
-    imprimirCamino("BFS", resBfs);
-    imprimirCamino("DFS", resDfs);
-    cout << "\n";
+for (int i = 0; i < repeticiones; i++) {
+    auto inicioBfs = chrono::steady_clock::now();
+    resBfs = Busquedas::bfs(grafo, origen, destino);
+    auto finBfs = chrono::steady_clock::now();
+    sumaBfsMs += chrono::duration<double, milli>(finBfs - inicioBfs).count();
+
+    auto inicioDfs = chrono::steady_clock::now();
+    resDfs = Busquedas::dfs(grafo, origen, destino);
+    auto finDfs = chrono::steady_clock::now();
+    sumaDfsMs += chrono::duration<double, milli>(finDfs - inicioDfs).count();
+}
+
+double promBfsMs = sumaBfsMs / repeticiones;
+double promDfsMs = sumaDfsMs / repeticiones;
+
+imprimirCamino("BFS", resBfs);
+cout << "Tiempo promedio BFS (" << repeticiones << " corridas): " << promBfsMs << " ms\n";
+
+imprimirCamino("DFS", resDfs);
+cout << "Tiempo promedio DFS (" << repeticiones << " corridas): " << promDfsMs << " ms\n\n";
 }
 
 int main() {
@@ -68,29 +89,38 @@ int main() {
     MatrizAdyacencia matrizAdy;
     const Grafo* grafoPtr = nullptr;
 
+    auto inicioCarga = chrono::steady_clock::now();
+    bool cargado = false;
+
     if (opcion == 1) {
-        if (!listaAdy.cargarDesdeArchivos("articulos.txt", "enlaces.txt")) {
-            cout << "Error al cargar archivos en Lista de Adyacencia.\n";
-            return 1;
+        cargado = listaAdy.cargarDesdeArchivos("articulos.txt", "enlaces.txt");
+        if (cargado) {
+            grafoPtr = &listaAdy;
         }
-        grafoPtr = &listaAdy;
     } else if (opcion == 2) {
-        if (!listaArcos.cargarDesdeArchivos("articulos.txt", "enlaces.txt")) {
-            cout << "Error al cargar archivos en Lista de Arcos.\n";
-            return 1;
+        cargado = listaArcos.cargarDesdeArchivos("articulos.txt", "enlaces.txt");
+        if (cargado) {
+            grafoPtr = &listaArcos;
         }
-        grafoPtr = &listaArcos;
     } else if (opcion == 3) {
-        if (!matrizAdy.cargarDesdeArchivos("articulos.txt", "enlaces.txt")) {
-            cout << "Error al cargar archivos en Matriz de Adyacencia.\n";
-            return 1;
+        cargado = matrizAdy.cargarDesdeArchivos("articulos.txt", "enlaces.txt");
+        if (cargado) {
+            grafoPtr = &matrizAdy;
         }
-        grafoPtr = &matrizAdy;
     } else {
         cout << "Opcion invalida.\n";
         return 1;
     }
 
+    auto finCarga = chrono::steady_clock::now();
+    double msCarga = chrono::duration<double, milli>(finCarga - inicioCarga).count();
+
+    if (!cargado || grafoPtr == nullptr) {
+        cout << "Error al cargar archivos de grafo.\n";
+        return 1;
+    }
+
+    cout << "Tiempo de carga: " << msCarga << " ms\n";
     cout << "Representacion cargada. Programa en espera antes de consultar...\n";
 
     string origen, destino;
